@@ -9,6 +9,12 @@ It runs from the menu bar. Click the icon to turn it on or off, or press Control
 - macOS 13 or later
 - A Full HD (1920×1080) or smaller external monitor. Larger monitors are left alone.
 
+## Install
+
+1. Download `Small UI.dmg` from the [latest release](https://github.com/reypratama8/SmallUI/releases/latest) and open it.
+2. Drag Small UI to Applications, then open it from there.
+3. macOS blocks it the first time. Go to System Settings > Privacy & Security, scroll down and click Open Anyway.
+
 ## Build
 
 ```bash
