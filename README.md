@@ -29,6 +29,16 @@ This creates `dist/Small UI.app` and `dist/Small UI.dmg`. Xcode command line too
 - It uses a private macOS interface (`CGVirtualDisplay`), so a future macOS update could break it.
 - It's not notarized, so macOS asks you to approve it the first time.
 
+## Use at your own risk
+
+Small UI is free, open-source software, provided "as is", without warranty of any kind (see [LICENSE](LICENSE)). By using it, you accept that:
+
+- It moves other apps' windows and changes your monitor's setup. Save your work first. The authors are not responsible for lost work, windows, or other damage.
+- It uses a private macOS interface that Apple does not support. A macOS update may break it at any time.
+- It is not notarized by Apple. Only install it from a source you trust.
+
+This is not legal advice. If you distribute or sell a copy, check the licence and your own obligations first.
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
