@@ -1,0 +1,9 @@
+Small UI fits more on an external monitor. Needs macOS 13 or later.
+
+1. Drag Small UI to Applications and open it.
+2. macOS will say it cannot verify the app, because it is not notarized by Apple.
+   Open System Settings > Privacy & Security, scroll down and click Open Anyway.
+   You only do this once.
+3. Connect your monitor and turn on "Fit more on the monitor".
+
+To go back to normal, turn it off, press Control-Option-Command-0, or quit the app.
