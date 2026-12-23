@@ -94,7 +94,16 @@ final class DisplayController: ObservableObject {
             .flatMap { try? JSONDecoder().decode([CarriedWindow].self, from: $0) } ?? []
         defaults.removeObject(forKey: "keptWindows")        // Older builds stored this unencrypted.
         NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.accessGranted = WindowMemory.allowed }
+            MainActor.assumeIsolated { self?.refreshAccess() }
+        }
+        // macOS posts this when an Accessibility switch changes, just before the new answer is readable.
+        DistributedNotificationCenter.default().addObserver(forName: Notification.Name("com.apple.accessibility.api"), object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in
+                for _ in 0..<3 {
+                    try? await Task.sleep(nanoseconds: 400_000_000)
+                    self?.refreshAccess()
+                }
+            }
         }
 
         CGDisplayRegisterReconfigurationCallback({ _, flags, ctx in
@@ -293,8 +302,13 @@ final class DisplayController: ObservableObject {
 
     // MARK: Windows
 
+    private func refreshAccess() {
+        let now = WindowMemory.allowed
+        if accessGranted != now { accessGranted = now }
+    }
+
     private func askForAccess() {
-        accessGranted = WindowMemory.allowed
+        refreshAccess()
         guard rememberWindows, !accessGranted, !defaults.bool(forKey: "askedAccess") else { return }
         defaults.set(true, forKey: "askedAccess")
         WindowMemory.requestAccess()
