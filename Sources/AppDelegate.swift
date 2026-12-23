@@ -30,6 +30,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.15))))
         }
+        panel.onVisibilityChange = { [weak self] open in
+            (self?.statusItem.button as? NSButton)?.highlight(open)
+        }
         registerShortcut()
     }
 

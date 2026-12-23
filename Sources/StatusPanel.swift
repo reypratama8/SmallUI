@@ -31,10 +31,56 @@ final class StatusPanel: NSPanel {
     override func resignKey() { super.resignKey(); dismiss() }
     override func cancelOperation(_ sender: Any?) { dismiss() }
 
+    /// Lets the menu bar icon stay highlighted while the panel is open.
+    var onVisibilityChange: ((Bool) -> Void)?
+
+    private var closing = false
+
+    /// Shrinks back into the menu bar icon and fades out. Skipped when Reduce Motion is on.
     func dismiss() {
-        guard isVisible else { return }
+        guard isVisible, !closing else { return }
         closedAt = Date()
+        onVisibilityChange?(false)
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return orderOut(nil) }
+        closing = true
+        let duration = 0.14
+        if let layer = contentView?.layer {
+            let shrink = CABasicAnimation(keyPath: "transform")
+            shrink.fromValue = layer.transform
+            shrink.toValue = Self.squashed
+            shrink.duration = duration
+            shrink.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            shrink.fillMode = .forwards
+            shrink.isRemovedOnCompletion = false
+            layer.add(shrink, forKey: "shrink")
+        }
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = duration
+            animator().alphaValue = 0
+        }, completionHandler: { [weak self] in
+            MainActor.assumeIsolated { self?.finishClosing() }
+        })
+    }
+
+    private func finishClosing() {
         orderOut(nil)
+        contentView?.layer?.removeAnimation(forKey: "shrink")
+        contentView?.layer?.removeAnimation(forKey: "expand")
+        alphaValue = 1
+        closing = false
+    }
+
+    /// The panel starts this flat and narrow, so it looks like it grows out of the menu bar.
+    private static let squashed = CATransform3DMakeScale(0.92, 0.5, 1)
+
+    /// Pins the panel's top edge to the menu bar, under the icon, so it grows downward from there.
+    private func pinTop(under x: CGFloat) {
+        guard let view = contentView else { return }
+        view.wantsLayer = true
+        guard let layer = view.layer else { return }
+        let ax = min(max((x - frame.minX) / max(frame.width, 1), 0), 1)
+        layer.anchorPoint = CGPoint(x: ax, y: 1)
+        layer.position = CGPoint(x: ax * view.bounds.width, y: view.bounds.height)
     }
 
     func toggle(near point: CGPoint) {
@@ -54,6 +100,28 @@ final class StatusPanel: NSPanel {
         orderFrontRegardless()
         makeKey()
         invalidateShadow()
+        onVisibilityChange?(true)
+        playOpenAnimation(anchorX: point.x)
+    }
+
+    /// The panel unfolds from the menu bar icon with a soft spring. Skipped when Reduce Motion is on.
+    private func playOpenAnimation(anchorX: CGFloat) {
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        pinTop(under: anchorX)
+        guard let layer = contentView?.layer else { return }
+        alphaValue = 0
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.2
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            animator().alphaValue = 1
+        }
+        let expand = CASpringAnimation(keyPath: "transform")
+        expand.fromValue = Self.squashed
+        expand.toValue = CATransform3DIdentity
+        expand.damping = 18
+        expand.stiffness = 260
+        expand.duration = expand.settlingDuration
+        layer.add(expand, forKey: "expand")
     }
 
     /// Hangs from the top of the visible area, centered on the anchor, never past an edge.
